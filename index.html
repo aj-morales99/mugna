@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Mugna — Line Tracing Map Builder</title>
+    <link rel="icon" type="image/svg+xml" href="assets/line-trace-app-mark.svg" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-robotics-logo" src="assets/twentynine-robotics-logo.svg" alt="Twentynine Robotics" />
+        <img class="brand-app-mark" src="assets/line-trace-app-mark.svg" alt="Mugna mark" />
+        <div class="brand-copy"><h1>Mugna</h1><span class="brand-byline">Line tracing maps · Twentynine Robotics</span><p id="document-status">Untitled map · Ready</p></div>
+      </div>
+      <nav class="workspace-tabs" aria-label="Workspace">
+        <button id="map-tab-button" class="workspace-tab active" type="button" aria-controls="map-page" aria-selected="true">Map Maker</button>
+        <button id="art-tab-button" class="workspace-tab" type="button" aria-controls="art-page" aria-selected="false">Print export</button>
+        <button id="lab-tab-button" class="workspace-tab" type="button" aria-controls="test-page" aria-selected="false">Test Lab</button>
+      </nav>
+      <nav class="top-actions" aria-label="Project actions">
+        <button id="undo-button" class="icon-button" type="button" title="Undo (Ctrl/⌘ Z)" disabled>↶ <span>Undo</span></button>
+        <button id="redo-button" class="icon-button" type="button" title="Redo (Ctrl/⌘ Shift Z)" disabled>↷ <span>Redo</span></button>
+        <span class="divider" aria-hidden="true"></span>
+        <button id="new-button" class="secondary-button" type="button">New map</button>
+        <button id="open-button" class="secondary-button" type="button">Open</button>
+        <button id="save-button" class="secondary-button" type="button">Save</button>
+        <button id="export-button" class="primary-button" type="button">Export</button>
+      </nav>
+    </header>
+
+    <main id="map-page" class="app-page active">
+      <div class="workspace maker-workspace">
+        <aside class="panel palette-panel" aria-labelledby="palette-title">
+          <div class="panel-heading">
+            <div><span class="eyebrow">Build</span><h2 id="palette-title">Path tiles</h2></div>
+            <span class="count-badge" id="tile-count">0</span>
+          </div>
+          <p class="panel-help">Pick a category or search. Every preview uses a white card and black tracing line for faster scanning.</p>
+          <div class="palette-mode" role="group" aria-label="Tile level"><button id="palette-basic-button" class="active" type="button" aria-pressed="true">Basic</button><button id="palette-advanced-button" type="button" aria-pressed="false">Advanced</button></div>
+          <div class="palette-filters">
+            <label class="search-field"><span class="sr-only">Search tiles</span><input id="tile-search-input" type="search" placeholder="Search tiles…" /></label>
+            <label><span class="sr-only">Tile category</span><select id="tile-group-input"><option value="all">All categories</option></select></label>
+          </div>
+          <details class="shortcut-settings">
+            <summary>Configure number shortcuts</summary>
+            <div id="shortcut-config" class="shortcut-config"></div>
+          </details>
+          <div id="tile-palette" class="tile-palette" role="list" aria-label="Available path tiles"></div>
+          <div id="palette-empty" class="palette-empty" hidden>No tiles match that search.</div>
+          <div class="hint-card">
+            <strong>Fast controls</strong>
+            <span>Click a tile, then click or paint across the grid.</span>
+            <span>Right-click a placed tile to edit it. Press Delete to clear.</span>
+          </div>
+        </aside>
+
+        <section class="canvas-column" aria-labelledby="map-heading">
+          <div class="canvas-toolbar">
+            <div><span class="eyebrow">Map board</span><h2 id="map-heading">9 × 4 tile board</h2></div>
+            <div class="quick-picks"><span id="selected-tile-label">Quick picks · Straight horizontal</span><div id="quick-bar" class="quick-bar" aria-label="Track shortcuts"></div></div>
+            <div class="canvas-metrics" aria-label="Current print dimensions">
+              <span id="physical-size">4 × 8 ft tarp</span>
+              <span id="scale-summary">25 cm tile · 30 mm line · 23 cm white path · R12.5 cm</span>
+            </div>
+          </div>
+          <div class="view-toolbar" aria-label="Canvas view controls">
+            <button id="zoom-out-button" type="button" title="Zoom out">−</button>
+            <button id="zoom-label-button" type="button" title="Reset to fit">Fit</button>
+            <button id="zoom-in-button" type="button" title="Zoom in">+</button>
+            <button id="center-button" type="button" title="Center the map">Center</button>
+            <button id="pan-button" type="button" aria-pressed="false">Hand pan</button>
+            <button id="toggle-config-button" type="button">Hide setup</button>
+            <span class="zoom-help">Zoom with +/− or Alt+wheel</span>
+          </div>
+          <div class="canvas-shell" id="canvas-shell">
+            <div class="ruler ruler-top" id="column-ruler" aria-hidden="true"></div>
+            <div class="ruler ruler-left" id="row-ruler" aria-hidden="true"></div>
+            <div class="map-viewport" id="map-viewport">
+              <div id="map-grid" class="map-grid" role="grid" aria-label="Printable line trace map"></div>
+              <div id="empty-message" class="empty-message">
+                <span class="empty-icon">⌁</span><strong>Start with a path tile</strong>
+                <span>Place a tile to begin. The white frame is the exact print area; paths outside it are cropped on export.</span>
+              </div>
+            </div>
+          </div>
+          <div class="canvas-footer">
+            <div class="connection-status" id="connection-status"><span class="status-dot"></span><span>No paths placed yet</span></div>
+            <span id="margin-summary">Centered on 4 × 8 ft tarp</span>
+          </div>
+        </section>
+
+        <aside class="panel settings-panel" aria-labelledby="settings-title">
+          <div class="panel-heading"><div><span class="eyebrow">Set up</span><h2 id="settings-title">Map and print size</h2></div></div>
+          <div class="setup-guide" aria-labelledby="setup-guide-title">
+            <strong id="setup-guide-title">Set your printed map first</strong>
+            <p>The print surface is the file you send to the printer. The tile board is your design workspace. Anything beyond the white print edge is cropped. This preview updates as you type; choose Apply to update the map.</p>
+            <div class="setup-size-preview" aria-hidden="true"><div id="setup-board-shape" class="setup-board-shape"></div><div id="setup-print-shape" class="setup-print-shape"></div></div>
+            <dl class="setup-size-facts">
+              <div><dt>Print / export</dt><dd id="setup-print-dimensions">8 × 4 ft</dd></div>
+              <div><dt>Tile board</dt><dd id="setup-board-dimensions">225 × 100 cm</dd></div>
+            </dl>
+            <p id="setup-fit-message" class="setup-fit-message" role="status">Your board fits inside the print area.</p>
+          </div>
+          <form id="settings-form" autocomplete="off">
+            <details class="settings-section" open><summary>1 · Tile board <small>Your editable workspace</small></summary>
+            <fieldset>
+              <legend>Board grid</legend>
+              <div class="field-row">
+                <label>Columns<input id="columns-input" type="number" min="1" max="40" step="1" value="9" /></label>
+                <label>Rows<input id="rows-input" type="number" min="1" max="30" step="1" value="4" /></label>
+              </div>
+              <label>Tile size <span class="unit-control"><input id="tile-size-input" type="number" min="5" max="100" step="1" value="25" /><span>cm</span></span></label>
+              <p class="field-note">Board width = columns × tile size. Board height = rows × tile size. The board can extend beyond the print area.</p>
+            </fieldset>
+            </details>
+            <details class="settings-section" open><summary>2 · Print surface <small>Exact exported file size</small></summary>
+            <fieldset>
+              <legend>Tarpaulin boundary</legend>
+              <label>Print preset<select id="tarp-preset-input"><option value="4x8">4 × 8 ft landscape</option><option value="8x4">8 × 4 ft portrait</option><option value="custom">Custom size</option></select></label>
+              <div class="field-row">
+                <label>Width <span class="unit-control"><input id="tarp-width-input" type="number" min="1" max="60" step="0.1" value="8" /><span>ft</span></span></label>
+                <label>Height <span class="unit-control"><input id="tarp-height-input" type="number" min="1" max="60" step="0.1" value="4" /><span>ft</span></span></label>
+              </div>
+              <label>Safe-edge guide <span class="unit-control"><input id="safe-margin-input" type="number" min="0" max="50" step="0.5" value="3" /><span>cm</span></span></label>
+              <p class="field-note">Width and height here set the exact size of SVG and PDF exports. The safe edge is a visual guide inside that area; it does not crop the file.</p>
+            </fieldset>
+            </details>
+            <details class="settings-section"><summary>3 · Border <small>Optional mark inside print edge</small></summary>
+            <fieldset>
+              <legend>Export area</legend>
+              <p class="field-note">Print export always uses the selected print surface. The board stays centered, every tile keeps its set size, and tiles outside the white frame are cropped.</p>
+              <label class="check-label"><input id="border-enabled-input" type="checkbox" /> Print a border</label>
+              <div class="field-row"><label>Offset from edge <span class="unit-control"><input id="border-offset-input" type="number" min="0" max="100" step="0.5" value="3" /><span>cm</span></span></label><label>Border width <span class="unit-control"><input id="border-width-input" type="number" min="0.1" max="20" step="0.1" value="0.5" /><span>cm</span></span></label></div>
+              <label>Border color <input id="border-color-input" type="color" value="#ffffff" /></label>
+              <p class="field-note">Offset is measured to the outside edge of the printed border.</p>
+            </fieldset>
+            </details>
+            <details class="settings-section" open><summary>4 · Track widths <small>White path and black line</small></summary>
+            <fieldset>
+              <legend>Track printing</legend>
+              <label>Line width <span class="unit-control"><input id="line-width-input" type="number" min="5" max="100" step="1" value="30" /><span>mm</span></span></label>
+              <label>White path width <span class="unit-control"><input id="path-width-input" type="number" min="5" max="300" step="1" value="23" /><span>cm</span></span></label>
+              <p id="robot-fit-note" class="field-note"></p>
+              <p class="field-note" id="curve-radius-note">Curve radius is always half the tile size: 12.5 cm.</p>
+              <label>Preferred smart corner<select id="corner-style-input"><option value="inward">Rounded 90°</option><option value="square">Right angle 90°</option><option value="chamfer">Diagonal connector</option></select></label>
+            </fieldset>
+            </details>
+            <details class="settings-section"><summary>Box and T path sizes <small>Printed line tiles</small></summary><fieldset><legend>Obstacle path tile measurements</legend><div class="field-row"><label>Box size <span class="unit-control"><input id="obstacle-box-size-input" type="number" min="1" step="0.5" value="12.5" /><span>cm</span></span></label><label>T end length <span class="unit-control"><input id="obstacle-cap-size-input" type="number" min="1" step="any" value="8.333333" /><span>cm</span></span></label></div><p class="field-note">Box defaults to half a tile. T ends default to one third of a tile. Both print with the track's white path and black line.</p></fieldset></details>
+            <details class="settings-section"><summary>Background <small>Color, pattern or image</small></summary>
+            <fieldset>
+              <legend>Canvas background</legend>
+              <label>Base color <input id="background-color-input" type="color" value="#050608" /></label>
+              <label>Pattern<select id="background-pattern-input"><option value="none">None</option><option value="dots">Subtle dots</option><option value="grid">Fine grid</option><option value="circuit">Circuit lines</option></select></label>
+              <div class="button-row"><button id="background-image-button" type="button">Choose photo</button><button id="clear-background-image-button" type="button">Clear photo</button></div>
+              <input id="background-image-input" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden />
+            </fieldset>
+            </details>
+            <details class="settings-section" id="obstacle-settings"><summary>Possible obstacle locations <small>Organizer guide only</small></summary>
+            <fieldset>
+              <legend>Possible obstacle positions</legend>
+              <p class="field-note">Mark where an obstacle may be placed. Centers snap to a measured grid inside the print edge. These markers stay off the production artwork.</p>
+              <div class="field-row">
+                <label>Grid spacing <span class="unit-control"><input id="obstacle-step-input" type="number" min="1" max="50" step="0.5" value="5" /><span>cm</span></span></label>
+                <label>Footprint <span class="unit-control"><input id="obstacle-size-input" type="number" min="1" max="100" step="0.5" value="15" /><span>cm</span></span></label>
+              </div>
+              <div class="obstacle-actions"><button id="obstacle-mode-button" type="button" aria-pressed="false">Place locations</button><button id="obstacle-export-button" type="button">Export guide SVG</button></div>
+              <input id="obstacle-tool-input" type="hidden" value="location" />
+              <label>Obstacle line color<input id="obstacle-color-input" type="color" value="#ffcf5e" /></label>
+              <div id="obstacle-list" class="obstacle-list" aria-live="polite"></div>
+              <button id="obstacle-clear-button" class="obstacle-clear" type="button">Clear locations</button>
+              <p class="field-note">The guide uses the exact print size. Location X and Y are measured from its top-left corner. Drag a marker to move it; right-click or use Remove to delete it.</p>
+            </fieldset>
+            </details>
+            <button class="wide-button" type="submit">Apply map and print settings</button>
+          </form>
+
+          <section class="summary-card" aria-labelledby="summary-title">
+            <div class="summary-heading"><h3 id="summary-title">Current map</h3><span>APPLIED</span></div>
+            <dl>
+              <div><dt>Export size</dt><dd id="summary-tarp">8.0 × 4.0 ft</dd></div>
+              <div><dt>Board size</dt><dd id="summary-track-area">7.38 × 3.28 ft</dd></div>
+              <div><dt>Board fit</dt><dd id="summary-margin">7.5 × 3.5 ft</dd></div>
+              <div><dt>Placed paths</dt><dd id="summary-paths">0</dd></div>
+              <div><dt>Open ends</dt><dd id="summary-open">0</dd></div>
+            </dl>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <main id="art-page" class="app-page" hidden>
+      <div class="art-workspace">
+        <section class="art-stage" aria-labelledby="art-heading">
+          <div class="panel-heading"><div><h2 id="art-heading">Finish in Photoshop or Canva</h2></div></div>
+          <p class="panel-help">Preview the full print area, then export the map. Add logos, labels, and other artwork in your design app.</p>
+          <div class="view-toolbar art-toolbar" aria-label="Artwork view controls">
+            <span id="art-print-size">Full print area</span>
+            <button id="art-zoom-out-button" type="button" title="Zoom out">−</button>
+            <button id="art-zoom-label-button" type="button" title="Fit artwork to view">Fit</button>
+            <button id="art-zoom-in-button" type="button" title="Zoom in">+</button>
+            <button id="art-center-button" type="button">Center</button>
+            <label class="art-grid-toggle"><input id="art-snap-grid-input" type="checkbox" /> Snap grid</label>
+            <select id="art-grid-step-input" aria-label="Grid spacing"><option value="1">1 cm</option><option value="2">2 cm</option><option value="5" selected>5 cm</option><option value="10">10 cm</option><option value="15">15 cm</option><option value="20">20 cm</option></select>
+            <button id="art-preview-button" type="button" aria-pressed="false">Preview</button>
+          </div>
+          <div class="art-viewport" id="art-viewport"><div id="art-grid" class="print-canvas" aria-label="Print composition"><img id="art-print-image" alt="Print composition preview" /></div></div>
+        </section>
+        <aside class="panel art-panel">
+          <details class="export-pane" open>
+            <summary id="print-export-title">Export for design</summary>
+            <div class="export-pane-content">
+            <p class="field-note">Choose where you will edit. Each format uses the selected print area.</p>
+            <div class="export-options" role="group" aria-label="Export destination">
+              <button id="art-export-pdf-button" class="export-option" type="button"><strong>Photoshop</strong><span>Print-size PDF</span></button>
+              <button id="art-export-track-svg-button" class="export-option" type="button"><strong>Illustrator</strong><span>Vector SVG</span></button>
+              <button id="art-export-canva-svg-button" class="export-option" type="button"><strong>Canva</strong><span>Upload SVG</span></button>
+              <button id="art-export-png-button" class="export-option" type="button"><strong>PNG image</strong><span>Choose pixel width below</span></button>
+            </div>
+            <p id="handoff-size-note" class="field-note"></p>
+            <p id="export-measurements-note" class="field-note export-measurements"></p>
+            <label>PNG width <span class="unit-control"><input id="png-width-input" type="number" min="1000" max="16000" step="500" value="12000" /><span>px</span></span></label>
+            <p id="png-size-note" class="field-note"></p>
+            <details class="legacy-export"><summary>Older projects with artwork</summary><button id="art-export-svg-button" type="button">Export full SVG with artwork</button></details>
+            </div>
+          </details>
+          <details class="export-pane background-pane" hidden>
+            <summary>Background</summary>
+            <div class="export-pane-content">
+              <div class="background-colors"><label>Base color<input id="art-background-color-input" type="color" /></label><label>Overlay color<input id="art-background-overlay-color-input" type="color" value="#000000" /></label></div>
+              <div class="button-row"><button id="art-background-image-button" type="button">Choose image</button><button id="art-clear-background-button" type="button">Use color only</button></div>
+              <p id="art-background-image-note" class="field-note">Color background</p>
+              <label>Image opacity <span class="range-control"><input id="art-background-image-opacity-input" type="range" min="0" max="100" value="100" /><output id="art-background-image-opacity-value">100%</output></span></label>
+              <label>Overlay opacity <span class="range-control"><input id="art-background-overlay-opacity-input" type="range" min="0" max="100" value="0" /><output id="art-background-overlay-opacity-value">0%</output></span></label>
+            </div>
+          </details>
+          <section class="layers-pane" aria-labelledby="layers-title">
+            <div class="summary-heading"><h3 id="layers-title">Layers</h3><span id="layer-count">0</span></div>
+            <p class="field-note">Drag a layer higher to place it in front. The track stays locked.</p>
+            <div class="layer-actions">
+              <button id="add-text-button" type="button" title="Add text" aria-label="Add text">Text</button>
+              <button id="add-rect-button" type="button" title="Add rectangle" aria-label="Add rectangle">Box</button>
+              <button id="add-square-button" type="button" title="Add outline-only square" aria-label="Add outline-only square">□ Sq</button>
+              <button id="add-circle-button" type="button" title="Add ellipse" aria-label="Add ellipse">Oval</button>
+              <button id="add-line-button" type="button" title="Add line" aria-label="Add line">Line</button>
+              <button id="add-arrow-button" type="button" title="Add grid-aligned arrow" aria-label="Add arrow">Arrow</button>
+              <button id="add-logo-button" type="button" title="Add logo or image" aria-label="Add logo or image">Image</button>
+            </div>
+            <input id="logo-input" type="file" accept="image/svg+xml,image/png,image/jpeg,image/webp" hidden />
+            <div id="layer-list" class="layer-list" aria-label="Print layers"></div>
+            <div class="layer-stack-actions"><button id="layer-up-button" type="button" title="Move layer forward">↑ Up</button><button id="layer-down-button" type="button" title="Move layer backward">↓ Down</button><button id="layer-copy-button" type="button" title="Copy selected layer (Ctrl+C)">Copy</button><button id="layer-paste-button" type="button" title="Paste copied layer (Ctrl+V)">Paste</button></div>
+          </section>
+          <section class="properties-pane" aria-labelledby="properties-title">
+            <div class="summary-heading"><h3 id="properties-title">Properties</h3><span id="selected-layer-type">SELECT A LAYER</span></div>
+            <p id="layer-empty-properties" class="field-note">Choose a layer above to edit its text, colors, position, and size.</p>
+            <div id="layer-editor" class="layer-editor" hidden>
+              <label>Name<input id="layer-name-input" type="text" maxlength="80" /></label>
+              <label id="layer-text-field">Text<textarea id="layer-text-input" rows="3" maxlength="500"></textarea></label>
+              <div class="field-row"><label>X <span class="unit-control"><input id="layer-x-input" type="number" step="0.5" /><span>cm</span></span></label><label>Y <span class="unit-control"><input id="layer-y-input" type="number" step="0.5" /><span>cm</span></span></label></div>
+              <div class="field-row"><label>Width <span class="unit-control"><input id="layer-width-input" type="number" min="1" step="0.5" /><span>cm</span></span></label><label>Height <span class="unit-control"><input id="layer-height-input" type="number" min="1" step="0.5" /><span>cm</span></span></label></div>
+              <div id="layer-fill-field"><label id="layer-fill-label">Fill / text color<input id="layer-fill-input" type="color" /></label><label id="layer-no-fill-field" class="check-label"><input id="layer-no-fill-input" type="checkbox" /> No fill (outline only)</label></div>
+              <div id="layer-shape-fields">
+                <div class="field-row"><label>Outline color<input id="layer-stroke-input" type="color" /></label><label>Outline width <span class="unit-control"><input id="layer-stroke-width-input" type="number" min="0" max="10" step="0.1" /><span>cm</span></span></label></div>
+                <label id="layer-corner-field">Corner radius <span class="unit-control"><input id="layer-corner-radius-input" type="number" min="0" max="50" step="0.5" /><span>cm</span></span></label>
+              </div>
+              <div id="layer-font-fields">
+                <label>Font<select id="layer-font-family-input"><option value="Arial">Arial</option><option value="Roboto">Robo Sans (Roboto)</option><option value="Uni Sans Heavy CAPS">Uni Sans</option></select></label>
+                <div class="field-row"><label>Size <span class="unit-control"><input id="layer-font-size-input" type="number" min="0.5" max="50" step="0.5" /><span>cm</span></span></label><label>Weight<select id="layer-font-weight-input"><option value="400">Regular</option><option value="700">Bold</option><option value="900">Heavy</option></select></label></div>
+                <label>Align<select id="layer-text-align-input"><option value="start">Left</option><option value="middle">Center</option><option value="end">Right</option></select></label>
+                <p class="field-note">These fonts are installed on this computer. PNG preserves the lettering.</p>
+              </div>
+              <div id="layer-image-fields"><label class="check-label"><input id="layer-lock-aspect-input" type="checkbox" checked /> Lock proportions</label><label class="check-label"><input id="layer-recolor-input" type="checkbox" /> Recolor image as one color</label><label>Recolor<input id="layer-tint-input" type="color" value="#ffffff" /></label></div>
+              <div class="field-row"><label>Rotation <span class="unit-control"><input id="layer-rotation-input" type="number" min="-180" max="180" step="1" /><span>°</span></span></label><label>Opacity <span class="unit-control"><input id="layer-opacity-input" type="number" min="0" max="100" step="1" /><span>%</span></span></label></div>
+              <label>Layer order<select id="layer-z-input"><option value="below">Below track</option><option value="above">Above track</option></select></label>
+              <label class="check-label"><input id="layer-visible-input" type="checkbox" checked /> Visible in print</label>
+              <button id="delete-layer-button" class="danger-button" type="button">Delete selected layer</button>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+
+    <main id="test-page" class="app-page" hidden>
+      <div class="test-lab-layout">
+        <section class="test-stage" aria-labelledby="test-heading">
+          <div class="canvas-toolbar">
+            <div><span class="eyebrow">Robot validation</span><h2 id="test-heading">Geometric Test Lab</h2></div>
+            <div class="canvas-metrics"><span id="test-route-metric">No route planned</span><span id="test-clearance-metric">Clearance not checked</span></div>
+          </div>
+          <div class="view-toolbar test-toolbar" aria-label="Test Lab view controls">
+            <button id="test-zoom-out-button" type="button" title="Zoom out">−</button>
+            <button id="test-zoom-label-button" type="button" title="Fit map to view">Fit</button>
+            <button id="test-zoom-in-button" type="button" title="Zoom in">+</button>
+            <button id="test-center-button" type="button">Center</button>
+            <span class="zoom-help">Alt + wheel zooms at the pointer</span>
+          </div>
+          <div class="test-canvas-shell">
+            <div class="map-viewport test-viewport" id="test-viewport"><div id="test-grid" class="map-grid test-grid" role="grid" aria-label="Simulation course"></div></div>
+          </div>
+          <div class="lab-note">Experimental differential-drive preview using the Nano sketch’s PD motor formula. Sensor calibration, traction and motor response still need real-world testing.</div>
+        </section>
+
+        <aside class="panel lab-panel" aria-labelledby="lab-controls-title">
+          <div class="panel-heading"><div><span class="eyebrow">Test</span><h2 id="lab-controls-title">Route controls</h2></div><span class="count-badge">20 × 20</span></div>
+          <label>Test type<select id="simulation-mode-input"><option value="basic">Basic course run</option><option value="advanced">Advanced shortest path</option></select></label>
+          <div class="sim-fields">
+            <label>Robot size <span class="unit-control"><input id="robot-size-input" type="number" min="5" max="100" step="1" value="20" /><span>cm</span></span></label>
+            <label>Base speed <span class="unit-control"><input id="robot-speed-input" type="number" min="0" max="255" step="1" value="120" /><span>PWM</span></span></label>
+          </div>
+          <div class="sim-fields"><label>kP<input id="robot-kp-input" type="number" min="0" max="2" step="0.01" value="0.07" /></label><label>kD<input id="robot-kd-input" type="number" min="0" max="2" step="0.01" value="0.08" /></label></div>
+          <details class="sim-calibration"><summary>Wheel and sensor calibration</summary><label>Speed at 255 PWM <span class="unit-control"><input id="robot-wheel-speed-input" type="number" min="5" max="200" step="1" value="60" /><span>cm/s</span></span></label><label>Wheel spacing <span class="unit-control"><input id="robot-wheelbase-input" type="number" min="5" max="50" step="0.5" value="16" /><span>cm</span></span></label><label>Sensor span <span class="unit-control"><input id="robot-sensor-span-input" type="number" min="2" max="30" step="0.5" value="12" /><span>cm</span></span></label></details>
+          <div id="robot-telemetry" class="robot-telemetry">L 0 · R 0 PWM · line error 0</div>
+          <fieldset>
+            <legend>Start pose</legend>
+            <label>Heading<select id="start-heading-input"><option value="E">→ East</option><option value="SE">↘ Southeast</option><option value="S">↓ South</option><option value="SW">↙ Southwest</option><option value="W">← West</option><option value="NW">↖ Northwest</option><option value="N">↑ North</option><option value="NE">↗ Northeast</option></select></label>
+            <button id="set-start-button" class="wide-button" type="button">Choose start tile</button>
+          </fieldset>
+          <fieldset id="finish-controls">
+            <legend>Finish pose</legend>
+            <label>Exit heading<select id="finish-heading-input"><option value="E">→ East</option><option value="SE">↘ Southeast</option><option value="S">↓ South</option><option value="SW">↙ Southwest</option><option value="W">← West</option><option value="NW">↖ Northwest</option><option value="N">↑ North</option><option value="NE">↗ Northeast</option></select></label>
+            <button id="set-finish-button" class="wide-button" type="button">Choose finish tile</button>
+          </fieldset>
+          <div class="simulation-actions">
+            <button id="plan-route-button" class="wide-button" type="button">Plan and check route</button>
+            <button id="run-simulation-button" class="sim-run-button" type="button">▶ Run</button>
+            <button id="pause-simulation-button" type="button" disabled>Pause</button>
+            <button id="reset-simulation-button" type="button">Reset</button>
+          </div>
+          <div id="simulation-status" class="simulation-status" role="status" aria-live="polite"><strong>Select a start tile</strong><span>The heading tells the planner which port the robot enters from.</span></div>
+          <section id="clearance-card" class="clearance-card neutral" aria-labelledby="clearance-title">
+            <div class="summary-heading"><h3 id="clearance-title">Other-line clearance</h3><span id="clearance-badge">WAITING</span></div>
+            <p id="clearance-detail">Plan a route to check whether the robot footprint reaches an unrelated line.</p>
+          </section>
+          <div class="legend-card"><h3>Start-direction rule</h3><p>The arrow on S is the robot’s initial heading. If that entry port does not exist on the selected tile, planning stops with a clear correction.</p></div>
+        </aside>
+      </div>
+    </main>
+
+    <dialog id="tile-editor-dialog" class="tile-editor-dialog" aria-labelledby="tile-editor-title">
+      <form id="tile-editor-form" method="dialog">
+        <div class="dialog-heading">
+          <div><span class="eyebrow">Tile settings</span><h2 id="tile-editor-title">Edit tile</h2></div>
+          <button id="tile-editor-close" class="dialog-close" type="button" aria-label="Close tile settings">×</button>
+        </div>
+        <div class="tile-editor-summary">
+          <div id="tile-editor-preview" class="tile-editor-preview" aria-hidden="true"></div>
+          <div><strong id="tile-editor-name"></strong><span id="tile-editor-cell"></span></div>
+        </div>
+        <label id="tile-curve-field" hidden><span id="tile-curve-label">Curve radius</span> <span class="unit-control"><input id="tile-curve-input" type="number" min="1" step="any" /><span>cm</span></span></label>
+        <p id="tile-curve-help" class="field-note" hidden></p>
+        <div class="dialog-actions">
+          <button id="tile-editor-remove" class="danger-button" type="button">Remove tile</button>
+          <span></span>
+          <button id="tile-editor-cancel" type="button">Cancel</button>
+          <button class="primary-button" type="submit">Done</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="tiles.js"></script>
+    <script src="layout.js"></script>
+    <script src="obstacles.js"></script>
+    <script src="obstacle-tiles.js"></script>
+    <script src="pathfinding.js"></script>
+    <script src="robot-sim.js"></script>
+    <script src="node_modules/opentype.js/dist/opentype.min.js"></script>
+    <script src="renderer.js"></script>
+  </body>
+</html>

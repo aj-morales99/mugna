@@ -1,0 +1,24 @@
+name: Track or workflow suggestion
+description: Suggest a tile, print option, or easier workflow
+title: "Idea: "
+body:
+  - type: textarea
+    id: usecase
+    attributes:
+      label: What are you trying to build?
+      description: Describe the course and the robot or event constraint.
+    validations:
+      required: true
+  - type: textarea
+    id: shape
+    attributes:
+      label: Suggested tile or workflow
+      description: A sketch or dimensions are helpful.
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: Reference or example
+    validations:
+      required: false

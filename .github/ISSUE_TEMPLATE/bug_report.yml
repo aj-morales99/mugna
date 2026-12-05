@@ -1,0 +1,33 @@
+name: Bug report
+description: Report a reproducible Mugna problem
+title: "Bug: "
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the tile setup and print size when relevant.
+      placeholder: "1. Set ... 2. Place ... 3. Export ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Web browser
+        - Electron desktop
+    validations:
+      required: true
