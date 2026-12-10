@@ -2,6 +2,8 @@
 
 Thanks for helping improve Mugna. The editor runs in a browser and as a local Electron app; changes should keep saved projects and print dimensions compatible.
 
+Use [Mugna Issues](https://github.com/twentyninerobotics/mugna/issues) for bug reports and track suggestions.
+
 ## Get started
 
 1. Install a current Node.js release.

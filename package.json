@@ -2,6 +2,14 @@
   "name": "mugna",
   "version": "0.1.0",
   "description": "Open source line tracing map designer for robotics courses.",
+  "homepage": "https://twentyninerobotics.github.io/mugna/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/twentyninerobotics/mugna.git"
+  },
+  "bugs": {
+    "url": "https://github.com/twentyninerobotics/mugna/issues"
+  },
   "main": "main.js",
   "type": "commonjs",
   "scripts": {

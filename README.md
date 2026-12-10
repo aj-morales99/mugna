@@ -2,6 +2,8 @@
 
 An open source tool for creating print sized line tracing maps. Build a map from measured tiles, mark possible obstacle locations, and export artwork at the chosen physical print size. Made by Twentynine Robotics.
 
+[Open Mugna online](https://twentyninerobotics.github.io/mugna/) · [View the source](https://github.com/twentyninerobotics/mugna) · [Suggest a track](https://github.com/twentyninerobotics/mugna/issues/new/choose)
+
 Mugna is in active development. Map creation and physical print sizing are the current focus; the Test Lab simulation is experimental. Suggestions for new track tiles and clearer workflows are welcome in GitHub Issues. See [Contributing](CONTRIBUTING.md) before sending a pull request.
 
 ## Run the web app

@@ -2,9 +2,10 @@
 
 Install Git for Windows and a current Node.js release with npm.
 
-Clone the public Mugna repository using its GitHub URL, then run:
+Clone the [public Mugna repository](https://github.com/twentyninerobotics/mugna), then run:
 
 ```powershell
+git clone https://github.com/twentyninerobotics/mugna.git
 cd mugna
 npm ci
 npm test
